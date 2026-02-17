@@ -1,16 +1,21 @@
 "use client";
 
+export const dynamic = "force-dynamic";
+
 import React, { useEffect, useState } from "react";
 import styles from "./page.module.css";
 import { useRouter, useSearchParams } from "next/navigation";
 
 function AddProduct() {
-  const [formData, setFormData] = useState({
-    name: "",
-    price: "",
-    color: "",
-    company: "",
-  });
+  const [formData, setFormData] =
+    useState <
+    FormData >
+    {
+      name: "",
+      price: "",
+      color: "",
+      company: "",
+    };
 
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
@@ -19,6 +24,9 @@ function AddProduct() {
   const id = searchParams.get("_id");
   const router = useRouter();
 
+  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
+
+  // Handle input change
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({
@@ -27,6 +35,7 @@ function AddProduct() {
     }));
   };
 
+  // Submit form
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -36,18 +45,19 @@ function AddProduct() {
       !formData.color ||
       !formData.company
     ) {
-      setMessage(" Please fill all fields");
+      setMessage("Please fill all fields");
       return;
     }
 
     try {
       setLoading(true);
+      setMessage("");
 
-      const api_Url = !id
-        ? "http://localhost:3000/api/products"
-        : `http://localhost:3000/api/products/${id}`;
+      const apiUrl = !id
+        ? `${baseUrl}/api/products`
+        : `${baseUrl}/api/products/${id}`;
 
-      const res = await fetch(api_Url, {
+      const res = await fetch(apiUrl, {
         method: id ? "PUT" : "POST",
         headers: {
           "Content-Type": "application/json",
@@ -59,47 +69,48 @@ function AddProduct() {
 
       if (res.ok) {
         setMessage(
-          id ? "Product updated successfully!" : " Product added successfully!",
+          id ? "Product updated successfully!" : "Product added successfully!",
         );
+
         setFormData({
           name: "",
           price: "",
           color: "",
           company: "",
         });
-         router.push("/product")
+
+        router.push("/product");
       } else {
-        setMessage(id ? "Failed to update product" : " Failed to add product");
+        setMessage(id ? "Failed to update product" : "Failed to add product");
       }
     } catch (error) {
-      setMessage(" Something went wrong");
+      setMessage("Something went wrong");
     } finally {
       setLoading(false);
     }
   };
 
-  const getProduct = async (id) => {
+  // Fetch product for edit mode
+  const getProduct = async (productId) => {
     try {
-      const res = await fetch(`http://localhost:3000/api/products/${id}`);
+      const res = await fetch(`${baseUrl}/api/products/${productId}`);
 
       if (!res.ok) {
-        console.error("Error fetching product:");
+        throw new Error("Failed to fetch product");
       }
 
       const data = await res.json();
-      const ans = data.result;
-      console.log("Product Data:", data);
+      const product = data.result;
 
       setFormData({
-        name: ans?.name,
-        price: ans?.price,
-        color: ans?.color,
-        company: ans?.company,
+        name: product?.name || "",
+        price: product?.price || "",
+        color: product?.color || "",
+        company: product?.company || "",
       });
-
-      return data.result || data;
     } catch (error) {
       console.error("Error fetching product:", error);
+      setMessage("Failed to load product");
     }
   };
 
@@ -111,7 +122,9 @@ function AddProduct() {
 
   return (
     <div className={styles.container}>
-      <h2 className={styles.heading}>{id?"Update ":"Add "} Product</h2>
+      <h2 className={styles.heading}>
+        {id ? "Update Product" : "Add Product"}
+      </h2>
 
       <form onSubmit={handleSubmit} className={styles.form}>
         <input
@@ -153,7 +166,7 @@ function AddProduct() {
         <button type="submit" className={styles.button} disabled={loading}>
           {loading
             ? id
-              ? "Updating.."
+              ? "Updating..."
               : "Adding..."
             : id
               ? "Update Product"
